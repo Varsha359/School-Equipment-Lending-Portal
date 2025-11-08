@@ -1,10 +1,17 @@
 import equipmentRoutes  from "./routes/equipmentRoutes.js";
 import express from "express";
+import {connectDB} from "./config/db.js";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 5001;
 
 app.use("/api/equipment",equipmentRoutes);
 
-app.listen(5001, () =>{
-    console.log(`App listening on port ${5001}`);
+connectDB().then(() => {
+    app.listen(PORT, () =>{
+        console.log("Server started on PORT: ",PORT);
+    })
 })
