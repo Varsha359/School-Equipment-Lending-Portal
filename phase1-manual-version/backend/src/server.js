@@ -8,6 +8,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5001;
 
+//middleware
+app.use(express.json());
+
 app.use("/api/equipment",equipmentRoutes);
 
 connectDB().then(() => {
