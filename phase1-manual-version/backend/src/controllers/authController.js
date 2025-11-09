@@ -1,10 +1,10 @@
-const User = require("../models/User");
-const {v4: uuidv4} = require("uuid");
-const bcrypt = require("bcryptjs");
+import User from "../models/User.js";
+import { v4 as uuidv4 } from "uuid";
+import bcrypt from "bcryptjs";
 
 
 //Signup
-exports.signup = async (req,res) =>{
+export const signup = async (req,res) =>{
     try{
         const {name, email, password, role} = req.body;
         const existingUser = await User.findOne({email});
@@ -23,7 +23,7 @@ exports.signup = async (req,res) =>{
 };
 
 //Login
-exports.login = async (req,res) =>{
+export const login = async (req,res) =>{
     try{
         const {email, password} = req.body;
         const user = await User.findOne({email});
@@ -53,7 +53,7 @@ exports.login = async (req,res) =>{
 }
 
 //Logout
-exports.logout = async (req,res) =>{
+export const logout = async (req,res) =>{
     try{
         const {token} = req.body;
         const user = await User.findOne({token});

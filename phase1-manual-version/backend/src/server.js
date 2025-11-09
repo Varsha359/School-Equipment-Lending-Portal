@@ -1,4 +1,5 @@
 import equipmentRoutes  from "./routes/equipmentRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 import express from "express";
 import {connectDB} from "./config/db.js";
 import dotenv from "dotenv";
@@ -11,6 +12,11 @@ const PORT = process.env.PORT || 5001;
 //middleware
 app.use(express.json());
 
+app.use((req,res,next) =>{
+    console.log(`Request method is ${req.method} and Request URL is ${req.url}`);
+    next();
+})
+app.use("/api/auth",authRoutes);
 app.use("/api/equipment",equipmentRoutes);
 
 connectDB().then(() => {
