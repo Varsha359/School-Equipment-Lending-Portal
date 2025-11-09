@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import api from "../utils/api.js";
 
 const EditEquipmentModal = ({ equipment, onClose, onUpdated }) => {
     // Enum options – update based on your schema
-    const categoryOptions = ["Lab", "Sports", "Music", "Electronics"];
+    const categoryOptions = ["Sports", "Lab", "Music", "Electronics", "Project", "Other"];
     const conditionOptions = ["New", "Good", "Fair", "Poor"];
 
     const [name, setName] = useState(equipment.name);
@@ -19,21 +18,21 @@ const EditEquipmentModal = ({ equipment, onClose, onUpdated }) => {
             return;
         }
 
-        const token = localStorage.getItem("authToken");
-
         try {
             setLoading(true);
-            const res = await axios.put(
-                `http://localhost:5001/api/equipment/${equipment._id}`,
-                { name, category, condition, quantity },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            toast.success("Equipment updated!");
-            onUpdated(res.data.equipment);
-            setLoading(false);
+            const response = await api.put(`/equipment/${equipment._id}`, {
+                name,
+                category,
+                condition,
+                quantity,
+            });
+            if (response.success && response.data) {
+                onUpdated(response.data);
+            }
         } catch (err) {
+            // Error is handled by API interceptor
             console.error(err);
-            toast.error(err.response?.data?.message || "Failed to update equipment");
+        } finally {
             setLoading(false);
         }
     };

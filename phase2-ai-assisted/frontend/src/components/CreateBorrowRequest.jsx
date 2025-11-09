@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../utils/api.js";
 import toast from "react-hot-toast";
+import { validateDateRange, validateQuantity } from "../utils/validation.js";
 
 const CreateBorrowRequest = ({ equipment, onRequestSubmitted }) => {
     const [selectedQuantity, setSelectedQuantity] = useState(1);
@@ -9,56 +10,50 @@ const CreateBorrowRequest = ({ equipment, onRequestSubmitted }) => {
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async () => {
-        if (!startDate || !endDate) {
-            toast.error("Please select start and end dates");
-            return;
-        }
-        if (new Date(startDate) >= new Date(endDate)) {
-            toast.error("End date must be after start date");
-            return;
-        }
-        if (new Date(startDate) < new Date().setHours(0, 0, 0, 0)) {
-            toast.error("Start date cannot be in the past");
-            return;
-        }
-        if (selectedQuantity < 1 || selectedQuantity > equipment.quantity) {
-            toast.error("Invalid quantity");
+        // Validate date range
+        const dateValidation = validateDateRange(startDate, endDate);
+        if (!dateValidation.valid) {
+            toast.error(dateValidation.message);
             return;
         }
 
-        const token = localStorage.getItem("authToken");
+        // Validate quantity
+        const quantityValidation = validateQuantity(selectedQuantity, equipment.quantity);
+        if (!quantityValidation.valid) {
+            toast.error(quantityValidation.message);
+            return;
+        }
 
         try {
             setLoading(true);
-            const res = await axios.post(
-                "http://localhost:5001/api/borrow/create",
-                {
-                    equipmentId: equipment._id,
-                    quantity: selectedQuantity,
-                    startDate,
-                    endDate,
-                },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
-            toast.success("Borrow request submitted!");
-            onRequestSubmitted(res.data.borrowRequest);
-            setLoading(false);
+            const response = await api.post("/borrow/create", {
+                equipmentId: equipment._id,
+                quantity: selectedQuantity,
+                startDate,
+                endDate,
+            });
+            if (response.success && response.data) {
+                onRequestSubmitted(response.data);
+            }
         } catch (err) {
+            // Error is handled by API interceptor
             console.error(err);
-            toast.error(err.response?.data?.message || "Failed to submit request");
+        } finally {
             setLoading(false);
         }
     };
 
-    return (
-        <div className="border p-4 rounded-md shadow-md mt-2 bg-base-100">
-            <h3 className="font-semibold mb-2">Request {equipment.name}</h3>
+    const today = new Date().toISOString().split('T')[0];
 
-            <div className="flex flex-col md:flex-row gap-2 mb-2">
-                <div>
-                    <label className="block mb-1">Quantity</label>
+    return (
+        <div className="p-4">
+            <h3 className="font-bold text-lg mb-4">Request {equipment.name}</h3>
+            <div className="space-y-4">
+                <div className="form-control">
+                    <label className="label">
+                        <span className="label-text font-semibold">Quantity</span>
+                        <span className="label-text-alt">Available: {equipment.quantity}</span>
+                    </label>
                     <input
                         type="number"
                         min="1"
@@ -66,37 +61,55 @@ const CreateBorrowRequest = ({ equipment, onRequestSubmitted }) => {
                         value={selectedQuantity}
                         onChange={(e) => setSelectedQuantity(Number(e.target.value))}
                         className="input input-bordered w-full"
+                        required
                     />
                 </div>
 
-                <div>
-                    <label className="block mb-1">Start Date</label>
+                <div className="form-control">
+                    <label className="label">
+                        <span className="label-text font-semibold">Start Date</span>
+                    </label>
                     <input
                         type="date"
                         value={startDate}
+                        min={today}
                         onChange={(e) => setStartDate(e.target.value)}
                         className="input input-bordered w-full"
+                        required
                     />
                 </div>
 
-                <div>
-                    <label className="block mb-1">End Date</label>
+                <div className="form-control">
+                    <label className="label">
+                        <span className="label-text font-semibold">End Date</span>
+                    </label>
                     <input
                         type="date"
                         value={endDate}
+                        min={startDate || today}
                         onChange={(e) => setEndDate(e.target.value)}
                         className="input input-bordered w-full"
+                        required
                     />
                 </div>
-            </div>
 
-            <button
-                className={`btn btn-primary ${loading ? "loading" : ""}`}
-                onClick={handleSubmit}
-                disabled={loading}
-            >
-                Submit Request
-            </button>
+                <div className="flex justify-end gap-2 mt-4">
+                    <button
+                        className="btn btn-ghost"
+                        onClick={() => onRequestSubmitted()}
+                        disabled={loading}
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        className={`btn btn-primary ${loading ? "loading" : ""}`}
+                        onClick={handleSubmit}
+                        disabled={loading}
+                    >
+                        {loading ? "Submitting..." : "Submit Request"}
+                    </button>
+                </div>
+            </div>
         </div>
     );
 };

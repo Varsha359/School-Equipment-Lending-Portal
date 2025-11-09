@@ -1,72 +1,99 @@
 import User from "../models/User.js";
 import { v4 as uuidv4 } from "uuid";
-import bcrypt from "bcryptjs";
+import { ApiResponse } from "../utils/responseHandler.js";
+import { ERROR_MESSAGES, SUCCESS_MESSAGES, HTTP_STATUS } from "../constants/index.js";
 
+/**
+ * User Signup Controller
+ * @route POST /api/auth/signup
+ */
+export const signup = async (req, res, next) => {
+    try {
+        const { name, email, password, role = "student" } = req.body;
 
-//Signup
-export const signup = async (req,res) =>{
-    try{
-        const {name, email, password, role} = req.body;
-        const existingUser = await User.findOne({email});
-        if(existingUser){
-            return res.status(400).json({message: "User already exists"});
+        // Check if user already exists
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return ApiResponse.conflict(res, ERROR_MESSAGES.USER_EXISTS);
         }
 
-        const newUser = new User({name, email, password, role});
+        // Create new user
+        const newUser = new User({ name, email, password, role });
         await newUser.save();
 
-        res.status(201).json({message: "User registered successfully"});
-    } catch(err){
-        console.error("Signup Error:", err);
-        res.status(500).json({message: "Internal Server Error"});
+        // Return success response without sensitive data
+        return ApiResponse.created(res, {
+            id: newUser._id,
+            name: newUser.name,
+            email: newUser.email,
+            role: newUser.role,
+        }, SUCCESS_MESSAGES.USER_CREATED);
+    } catch (err) {
+        next(err);
     }
 };
 
-//Login
-export const login = async (req,res) =>{
-    try{
-        const {email, password} = req.body;
-        const user = await User.findOne({email});
-        if (!user){
-            return res.status(400).json({message: "User does not exist"});
+/**
+ * User Login Controller
+ * @route POST /api/auth/login
+ */
+export const login = async (req, res, next) => {
+    try {
+        const { email, password } = req.body;
+
+        // Find user by email
+        const user = await User.findOne({ email });
+        if (!user) {
+            return ApiResponse.badRequest(res, ERROR_MESSAGES.INVALID_CREDENTIALS);
         }
 
+        // Verify password
         const isMatch = await user.matchPassword(password);
-        if(!isMatch){
-            return res.status(400).json({message: "Invalid credentials"})
+        if (!isMatch) {
+            return ApiResponse.badRequest(res, ERROR_MESSAGES.INVALID_CREDENTIALS);
         }
 
-        //Simulated token
+        // Generate token (simulated)
         user.token = uuidv4();
         await user.save();
 
-        res.status(200).json({
-            message: "Login Successfull",
+        // Return success response with token and user info
+        return ApiResponse.success(res, {
             token: user.token,
             role: user.role,
             userId: user._id,
-        })
-    } catch(err){
-        console.error("Login Error:", err);
-        res.status(500).json({message: "Internal Server Error"});
+            name: user.name,
+            email: user.email,
+        }, SUCCESS_MESSAGES.LOGIN_SUCCESS);
+    } catch (err) {
+        next(err);
     }
-}
+};
 
-//Logout
-export const logout = async (req,res) =>{
-    try{
-        const {token} = req.body;
-        const user = await User.findOne({token});
-        if(!user){
-            return res.status(400).json({message: "Invalid token"});
+/**
+ * User Logout Controller
+ * @route POST /api/auth/logout
+ */
+export const logout = async (req, res, next) => {
+    try {
+        const { token } = req.body;
+
+        if (!token) {
+            return ApiResponse.badRequest(res, "Token is required");
+        }
+
+        // Find user by token and clear it
+        const user = await User.findOne({ token });
+        if (!user) {
+            return ApiResponse.badRequest(res, "Invalid token");
         }
 
         user.token = null;
         await user.save();
-        res.status(200).json({message: "Logout Successful"});
-    } catch (err){
-        console.error("Logout Error:", err);
-        res.status(500).json({message: "Internal Server Error"});
+
+        return ApiResponse.success(res, null, SUCCESS_MESSAGES.LOGOUT_SUCCESS);
+    } catch (err) {
+        next(err);
     }
-}
+};
 

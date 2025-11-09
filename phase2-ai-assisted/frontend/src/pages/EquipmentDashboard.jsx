@@ -3,9 +3,8 @@ import EquipmentList from "../components/EquipmentList";
 import EquipmentSearch from "../components/EquipmentSearch";
 import EquipmentFilter from "../components/EquipmentFilter";
 import CreateEquipmentModal from "../components/CreateEquipmentModal";
-import axios from "axios";
-import toast from "react-hot-toast";
-import {useNavigate} from "react-router-dom";
+import api from "../utils/api.js";
+import { useNavigate } from "react-router-dom";
 
 const EquipmentDashboard = () => {
     const navigate = useNavigate();
@@ -32,24 +31,19 @@ const EquipmentDashboard = () => {
             }
             try {
                 setLoading(true);
-                const res = await axios.get("http://localhost:5001/api/equipment", {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                setEquipment(res.data);
-            } catch (err) {
-                console.error(err);
-                if (err.response?.status === 401) {
-                    toast.error("Session expired. Please login again.");
-                    navigate("/login");
-                } else {
-                    toast.error("Failed to load equipment.");
+                const response = await api.get("/equipment");
+                if (response.success && response.data) {
+                    setEquipment(Array.isArray(response.data) ? response.data : []);
                 }
+            } catch (err) {
+                // Error is handled by API interceptor
+                console.error(err);
             } finally {
                 setLoading(false);
             }
         };
         fetchEquipment();
-    }, []);
+    }, [navigate]);
 
     // Filtered list
     const filteredEquipment = equipment.filter((item) => {

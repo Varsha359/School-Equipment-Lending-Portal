@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import api from "../utils/api.js";
 
 const CreateEquipmentModal = ({ onClose, onCreated }) => {
     const [name, setName] = useState("");
@@ -9,25 +8,27 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
     const [quantity, setQuantity] = useState(1);
     const [availability, setAvailability] = useState(true);
 
-    const categories = ["Sports", "Lab", "Music", "Electronics", "Project"];
-    const conditions = ["Good", "Fair", "New", "Poor"];
+    const categories = ["Sports", "Lab", "Music", "Electronics", "Project", "Other"];
+    const conditions = ["New", "Good", "Fair", "Poor"];
 
     const handleCreate = async (e) => {
         e.preventDefault();
-        const token = localStorage.getItem("authToken");
 
         try {
-            const res = await axios.post(
-                "http://localhost:5001/api/equipment",
-                { name, category, condition, quantity, availability },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            toast.success("Equipment created successfully!");
-            if (onCreated) onCreated(res.data);
-            onClose();
+            const response = await api.post("/equipment", {
+                name,
+                category,
+                condition,
+                quantity,
+                availability,
+            });
+            if (response.success && response.data) {
+                if (onCreated) onCreated(response.data);
+                onClose();
+            }
         } catch (err) {
+            // Error is handled by API interceptor
             console.error(err);
-            toast.error("Failed to create equipment.");
         }
     };
 

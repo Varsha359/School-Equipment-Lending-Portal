@@ -1,66 +1,104 @@
-import Equipment from '../models/Equipment.js'
+import Equipment from '../models/Equipment.js';
+import { ApiResponse } from '../utils/responseHandler.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants/index.js';
 
-export async function getAllEquipments(_,res) {
+/**
+ * Get All Equipment
+ * @route GET /api/equipment
+ */
+export const getAllEquipments = async (req, res, next) => {
     try {
-        const equipments = await Equipment.find().sort({createdAt: -1});
-        res.status(200).json(equipments);
+        const equipments = await Equipment.find()
+            .populate('addedBy', 'name email')
+            .sort({ createdAt: -1 });
+        
+        return ApiResponse.success(res, equipments, "Equipment retrieved successfully");
     } catch (err) {
-        console.error("Error in getAllEquipments: ", err);
-        res.status(500).json({message: "Internal Server Error"});
+        next(err);
     }
-}
+};
 
-export async function getEquipmentById(req,res) {
+/**
+ * Get Equipment by ID
+ * @route GET /api/equipment/:id
+ */
+export const getEquipmentById = async (req, res, next) => {
     try {
-        const equipment = await Equipment.findById(req.params.id);
-        if(!equipment){
-            return res.status(404).json({message: "Equipment not found"});
+        const { id } = req.params;
+        const equipment = await Equipment.findById(id).populate('addedBy', 'name email');
+        
+        if (!equipment) {
+            return ApiResponse.notFound(res, ERROR_MESSAGES.EQUIPMENT_NOT_FOUND);
         }
-        res.status(200).json(equipment);
+        
+        return ApiResponse.success(res, equipment, "Equipment retrieved successfully");
     } catch (err) {
-        console.error("Error in getEquipmentById: ", err);
-        res.status(500).json({message: "Internal Server Error"});
+        next(err);
     }
-}
+};
 
-
-export async function createEquipment(req,res){
-    try{
-        const newEquipment = new Equipment(req.body);
+/**
+ * Create Equipment
+ * @route POST /api/equipment
+ */
+export const createEquipment = async (req, res, next) => {
+    try {
+        const equipmentData = {
+            ...req.body,
+            addedBy: req.user._id,
+        };
+        
+        const newEquipment = new Equipment(equipmentData);
         const savedEquipment = await newEquipment.save();
-        res.status(201).json(savedEquipment)
-    } catch(err){
-        console.error("Error in createEquipment: ", err);
-        res.status(500).json({message: "Internal Server Error"});
+        
+        await savedEquipment.populate('addedBy', 'name email');
+        
+        return ApiResponse.created(res, savedEquipment, SUCCESS_MESSAGES.EQUIPMENT_CREATED);
+    } catch (err) {
+        next(err);
     }
-}
+};
 
-export async function updateEquipment(req,res){
-    try{
-        const newEquipment = new Equipment(req.body);
+/**
+ * Update Equipment
+ * @route PUT /api/equipment/:id
+ */
+export const updateEquipment = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const updateData = req.body;
+        
         const updatedEquipment = await Equipment.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            {new: true, runValidators: true}
-        )
-        if(!updatedEquipment){
-            return res.status(404).json({message: "Equipment not found"});
+            id,
+            updateData,
+            { new: true, runValidators: true }
+        ).populate('addedBy', 'name email');
+        
+        if (!updatedEquipment) {
+            return ApiResponse.notFound(res, ERROR_MESSAGES.EQUIPMENT_NOT_FOUND);
         }
-        res.status(200).json({ equipment: updatedEquipment })
-    } catch(err){
-        console.error("Error in updateEquipment: ", err);
-        res.status(500).json({message: "Internal Server Error"});
+        
+        return ApiResponse.success(res, updatedEquipment, SUCCESS_MESSAGES.EQUIPMENT_UPDATED);
+    } catch (err) {
+        next(err);
     }
-}
+};
 
-export async function deleteEquipment(req,res){
-    try{
-        const deletedEquipment = await Equipment.findByIdAndDelete(req.params.id);
-        if(!deletedEquipment){
-            return res.status(404).json({message: "Equipment not found"});
+/**
+ * Delete Equipment
+ * @route DELETE /api/equipment/:id
+ */
+export const deleteEquipment = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const deletedEquipment = await Equipment.findByIdAndDelete(id);
+        
+        if (!deletedEquipment) {
+            return ApiResponse.notFound(res, ERROR_MESSAGES.EQUIPMENT_NOT_FOUND);
         }
-        res.json({message: "Equipment deleted"});
-    } catch(err){
-        console.error("Error in deleteEquipment: ", err);
+        
+        return ApiResponse.success(res, null, SUCCESS_MESSAGES.EQUIPMENT_DELETED);
+    } catch (err) {
+        next(err);
     }
-}
+};

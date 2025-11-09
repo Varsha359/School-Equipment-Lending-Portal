@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import api from "../utils/api.js";
 import { useNavigate } from "react-router-dom";
 
 const BorrowRequestsPage = () => {
@@ -16,16 +15,13 @@ const BorrowRequestsPage = () => {
     const fetchRequests = async () => {
         try {
             setLoading(true);
-            const res = await axios.get("http://localhost:5001/api/borrow/requests", {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            setRequests(res.data.requests);
-        } catch (err) {
-            console.error(err);
-            toast.error("Failed to load borrow requests.");
-            if (err.response?.status === 401) {
-                navigate("/login");
+            const response = await api.get("/borrow/requests");
+            if (response.success && response.data && response.data.requests) {
+                setRequests(response.data.requests);
             }
+        } catch (err) {
+            // Error is handled by API interceptor
+            console.error(err);
         } finally {
             setLoading(false);
         }
@@ -37,46 +33,37 @@ const BorrowRequestsPage = () => {
         } else {
             navigate("/login");
         }
-    }, []);
+    }, [token, navigate]);
 
     // Approve / Reject request
     const handleUpdateStatus = async (requestId, status) => {
         try {
-            const res = await axios.put(
-                "http://localhost:5001/api/borrow/update-status",
-                { requestId, status },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            toast.success(`Request ${status.toLowerCase()}`);
-            setRequests((prev) =>
-                prev.map((req) => (req._id === requestId ? res.data.request : req))
-            );
-            // Refresh equipment list if needed
-            if (status === "Approved" || status === "Rejected") {
+            const response = await api.put("/borrow/update-status", { requestId, status });
+            if (response.success && response.data) {
+                setRequests((prev) =>
+                    prev.map((req) => (req._id === requestId ? response.data : req))
+                );
                 fetchRequests();
             }
         } catch (err) {
+            // Error is handled by API interceptor
             console.error(err);
-            toast.error(err.response?.data?.message || "Failed to update status");
         }
     };
 
     // Mark item as returned
     const handleMarkReturned = async (requestId) => {
         try {
-            const res = await axios.put(
-                "http://localhost:5001/api/borrow/mark-returned",
-                { requestId },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            toast.success("Item marked as returned");
-            setRequests((prev) =>
-                prev.map((req) => (req._id === requestId ? res.data.request : req))
-            );
-            fetchRequests();
+            const response = await api.put("/borrow/mark-returned", { requestId });
+            if (response.success && response.data) {
+                setRequests((prev) =>
+                    prev.map((req) => (req._id === requestId ? response.data : req))
+                );
+                fetchRequests();
+            }
         } catch (err) {
+            // Error is handled by API interceptor
             console.error(err);
-            toast.error(err.response?.data?.message || "Failed to mark returned");
         }
     };
 
