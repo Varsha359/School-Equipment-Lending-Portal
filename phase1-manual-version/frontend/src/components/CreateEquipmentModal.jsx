@@ -9,6 +9,9 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
     const [quantity, setQuantity] = useState(1);
     const [availability, setAvailability] = useState(true);
 
+    const categories = ["Sports", "Lab", "Music", "Electronics", "Project"];
+    const conditions = ["Good", "Fair", "New", "Poor"];
+
     const handleCreate = async (e) => {
         e.preventDefault();
         const token = localStorage.getItem("authToken");
@@ -20,7 +23,7 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             toast.success("Equipment created successfully!");
-            onCreated(res.data);
+            if (onCreated) onCreated(res.data);
             onClose();
         } catch (err) {
             console.error(err);
@@ -29,7 +32,6 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
     };
 
     return (
-        // Fixed overlay covering the entire viewport
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
             <div className="bg-base-100 p-6 rounded shadow-md w-full max-w-md relative">
                 <h2 className="text-xl font-bold mb-4">Create Equipment</h2>
@@ -46,22 +48,25 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
                         className="select select-bordered w-full"
+                        required
                     >
-                        <option value="sports">Sports</option>
-                        <option value="lab">Lab</option>
-                        <option value="music">Music</option>
-                        <option value="camera">Camera</option>
-                        <option value="project">Project</option>
+                        {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                                {cat}
+                            </option>
+                        ))}
                     </select>
                     <select
                         value={condition}
                         onChange={(e) => setCondition(e.target.value)}
                         className="select select-bordered w-full"
+                        required
                     >
-                        <option value="new">New</option>
-                        <option value="good">Good</option>
-                        <option value="fair">Fair</option>
-                        <option value="poor">Poor</option>
+                        {conditions.map((cond) => (
+                            <option key={cond} value={cond}>
+                                {cond}
+                            </option>
+                        ))}
                     </select>
                     <input
                         type="number"
@@ -81,13 +86,8 @@ const CreateEquipmentModal = ({ onClose, onCreated }) => {
                         />
                         Available
                     </label>
-
                     <div className="flex justify-end gap-2 mt-2">
-                        <button
-                            type="button"
-                            className="btn"
-                            onClick={onClose}
-                        >
+                        <button type="button" className="btn" onClick={onClose}>
                             Cancel
                         </button>
                         <button type="submit" className="btn btn-primary">

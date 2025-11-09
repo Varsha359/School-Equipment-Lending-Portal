@@ -4,7 +4,6 @@ import EditEquipmentModal from "./EditEquipmentModal";
 const EquipmentCard = ({ item, onUpdated }) => {
     const role = localStorage.getItem("userRole");
     const canEdit = role === "admin" || role === "staff";
-    const [equipment, setEquipment] = useState({});
     const [showEditModal, setShowEditModal] = useState(false);
 
     return (
@@ -33,12 +32,7 @@ const EquipmentCard = ({ item, onUpdated }) => {
                 <EditEquipmentModal
                     item={item}
                     onClose={() => setShowEditModal(false)}
-                    onUpdated={(updatedItem) => {
-                        // Update state in parent dashboard
-                        setEquipment((prev) =>
-                            prev.map((eq) => (eq._id === updatedItem._id ? updatedItem : eq))
-                        );
-                    }}
+                    onUpdated={onUpdated} // send update back to dashboard
                 />
             )}
         </div>

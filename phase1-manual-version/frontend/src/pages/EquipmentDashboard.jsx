@@ -12,19 +12,20 @@ const EquipmentDashboard = () => {
     const [filterCategory, setFilterCategory] = useState("All");
     const [filterCondition, setFilterCondition] = useState("All");
     const [filterAvailability, setFilterAvailability] = useState("All");
-    const [showModal, setShowModal] = useState(false);
+    const [showCreateModal, setShowCreateModal] = useState(false);
 
     const role = localStorage.getItem("userRole");
     const canEdit = role === "admin" || role === "staff";
 
+    // Fetch equipment from backend
     useEffect(() => {
         const fetchEquipment = async () => {
             const token = localStorage.getItem("authToken");
             try {
-                const response = await axios.get("/equipment", {
+                const res = await axios.get("http://localhost:5001/api/equipment", {
                     headers: { Authorization: `Bearer ${token}` },
                 });
-                setEquipment(response.data);
+                setEquipment(res.data);
             } catch (err) {
                 console.error(err);
                 toast.error("Failed to load equipment.");
@@ -33,10 +34,11 @@ const EquipmentDashboard = () => {
         fetchEquipment();
     }, []);
 
+    // Filtered list
     const filteredEquipment = equipment.filter((item) => {
         const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
         const matchesCategory = filterCategory === "All" || item.category === filterCategory;
-        const matchesCondition = filterCondition === "All" || item.condition === filterCondition; // fixed
+        const matchesCondition = filterCondition === "All" || item.condition === filterCondition;
         const matchesAvailability =
             filterAvailability === "All" ||
             (filterAvailability === "Available" ? item.availability : !item.availability);
@@ -49,18 +51,15 @@ const EquipmentDashboard = () => {
 
             {canEdit && (
                 <div className="flex justify-end mb-4">
-                    <button
-                        className="btn btn-primary"
-                        onClick={() => setShowModal(true)}
-                    >
+                    <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
                         + Create Equipment
                     </button>
                 </div>
             )}
 
-            {showModal && (
+            {showCreateModal && (
                 <CreateEquipmentModal
-                    onClose={() => setShowModal(false)}
+                    onClose={() => setShowCreateModal(false)}
                     onCreated={(newItem) => setEquipment([...equipment, newItem])}
                 />
             )}
