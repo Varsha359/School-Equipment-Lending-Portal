@@ -3,6 +3,7 @@ import authRoutes from "./routes/authRoutes.js";
 import express from "express";
 import {connectDB} from "./config/db.js";
 import dotenv from "dotenv";
+import borrowRoutes from "./routes/borrowRoutes.js";
 
 dotenv.config();
 
@@ -18,6 +19,7 @@ app.use((req,res,next) =>{
 })
 app.use("/api/auth",authRoutes);
 app.use("/api/equipment",equipmentRoutes);
+app.use("/api/borrow", borrowRoutes);
 
 connectDB().then(() => {
     app.listen(PORT, () =>{
