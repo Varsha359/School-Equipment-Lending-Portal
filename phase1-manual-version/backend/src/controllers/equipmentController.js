@@ -46,10 +46,7 @@ export async function updateEquipment(req,res){
         if(!updatedEquipment){
             return res.status(404).json({message: "Equipment not found"});
         }
-        res.status(200).json({
-            message: "Equipment updated successfully",
-            data: updatedEquipment
-        })
+        res.status(200).json({ equipment: updatedEquipment })
     } catch(err){
         console.error("Error in updateEquipment: ", err);
         res.status(500).json({message: "Internal Server Error"});

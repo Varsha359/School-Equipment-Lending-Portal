@@ -15,7 +15,7 @@ const EquipmentDashboard = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
 
     const role = localStorage.getItem("userRole");
-    const canEdit = role === "admin" || role === "staff";
+    const canEdit = role === "admin";
 
     // Fetch equipment from backend
     useEffect(() => {

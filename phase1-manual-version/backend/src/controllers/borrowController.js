@@ -3,45 +3,35 @@ import BorrowRequest from "../models/BorrowRequest.js";
 
 export const createBorrowRequest = async (req, res) => {
     try {
-        const { items } = req.body; // [{ equipmentId, quantity, startDate, endDate }]
-        if (!items || !Array.isArray(items) || items.length === 0) {
-            return res.status(400).json({ message: "No items provided" });
+        const { equipmentId, quantity, startDate, endDate } = req.body;
+
+        if (!equipmentId || !quantity || !startDate || !endDate) {
+            return res.status(400).json({ message: "All fields are required" });
         }
 
-        const validatedItems = [];
+        const equipment = await Equipment.findById(equipmentId);
+        if (!equipment) return res.status(404).json({ message: "Equipment not found" });
 
-        for (let item of items) {
-            const { equipmentId, quantity, startDate, endDate } = item;
-            if (!equipmentId || !quantity || !startDate || !endDate) {
-                return res.status(400).json({ message: "Missing fields in one of the items" });
-            }
+        // Check overlapping approved requests
+        const overlapping = await BorrowRequest.find({
+            equipmentId,
+            status: "approved",
+            startDate: { $lte: new Date(endDate) },
+            endDate: { $gte: new Date(startDate) },
+        });
 
-            const equipment = await Equipment.findById(equipmentId);
-            if (!equipment) return res.status(404).json({ message: `Equipment not found: ${equipmentId}` });
+        const totalBooked = overlapping.reduce((sum, req) => sum + req.quantity, 0);
 
-            // Check overlapping approved requests
-            const overlapping = await BorrowRequest.find({
-                "items.equipmentId": equipmentId,
-                "items.status": "approved",
-                "items.startDate": { $lte: new Date(endDate) },
-                "items.endDate": { $gte: new Date(startDate) }
-            });
-
-            const totalBooked = overlapping.reduce((sum, req) => {
-                const overlappingItem = req.items.find(i => i.equipmentId.toString() === equipmentId);
-                return sum + (overlappingItem?.quantity || 0);
-            }, 0);
-
-            if (quantity + totalBooked > equipment.quantity) {
-                return res.status(400).json({ message: `Not enough units available for ${equipment.name}` });
-            }
-
-            validatedItems.push({ equipmentId, quantity, startDate, endDate });
+        if (quantity + totalBooked > equipment.quantity) {
+            return res.status(400).json({ message: `Not enough units available for ${equipment.name}` });
         }
 
         const borrowRequest = await BorrowRequest.create({
             userId: req.user._id,
-            items: validatedItems,
+            equipmentId,
+            quantity,
+            startDate,
+            endDate,
         });
 
         res.status(201).json({ message: "Borrow request submitted", borrowRequest });
@@ -51,28 +41,25 @@ export const createBorrowRequest = async (req, res) => {
     }
 };
 
+
 export const updateRequestStatus = async (req, res) => {
     try {
-        const { requestId, itemUpdates } = req.body;
-        // itemUpdates = [{ itemId, status: "approved" | "rejected" }]
+        const { requestId, status } = req.body; // status: "approved" | "rejected"
+
+        if (!["approved", "rejected"].includes(status)) {
+            return res.status(400).json({ message: "Invalid status" });
+        }
 
         const request = await BorrowRequest.findById(requestId);
         if (!request) return res.status(404).json({ message: "Request not found" });
 
-        for (let update of itemUpdates) {
-            const item = request.items.id(update.itemId);
-            if (!item) continue;
+        request.status = status;
 
-            if (!["approved", "rejected"].includes(update.status)) continue;
-
-            item.status = update.status;
-
-            if (update.status === "approved") {
-                const equipment = await Equipment.findById(item.equipmentId);
-                equipment.quantity -= item.quantity;
-                equipment.availability = equipment.quantity > 0;
-                await equipment.save();
-            }
+        if (status === "approved") {
+            const equipment = await Equipment.findById(request.equipmentId);
+            equipment.quantity -= request.quantity;
+            equipment.availability = equipment.quantity > 0;
+            await equipment.save();
         }
 
         request.approvedBy = req.user._id;
@@ -85,26 +72,25 @@ export const updateRequestStatus = async (req, res) => {
     }
 };
 
+
 export const markAsReturned = async (req, res) => {
     try {
-        const { requestId, itemId } = req.body;
-        const request = await BorrowRequest.findById(requestId);
-        if (!request) return res.status(404).json({ message: "Request not found" });
+        const { requestId } = req.body;
 
-        const item = request.items.id(itemId);
-        if (!item || item.status !== "approved") {
-            return res.status(400).json({ message: "Item not approved or not found" });
+        const request = await BorrowRequest.findById(requestId);
+        if (!request || request.status !== "approved") {
+            return res.status(400).json({ message: "Request not approved or not found" });
         }
 
-        item.status = "returned";
+        request.status = "returned";
 
-        const equipment = await Equipment.findById(item.equipmentId);
-        equipment.quantity += item.quantity;
+        const equipment = await Equipment.findById(request.equipmentId);
+        equipment.quantity += request.quantity;
         equipment.availability = true;
         await equipment.save();
 
         await request.save();
-        res.status(200).json({ message: "Item marked as returned", item });
+        res.status(200).json({ message: "Item marked as returned", request });
     } catch (error) {
         console.error("Error marking return:", error);
         res.status(500).json({ message: "Internal Server Error" });
