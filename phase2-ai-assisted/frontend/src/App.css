@@ -1,0 +1,10 @@
+.App {
+  min-height: 100vh;
+}
+
+.loading {
+  text-align: center;
+  padding: 50px;
+  font-size: 18px;
+}
+
