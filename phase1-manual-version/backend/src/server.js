@@ -5,6 +5,7 @@ import {connectDB} from "./config/db.js";
 import dotenv from "dotenv";
 import borrowRoutes from "./routes/borrowRoutes.js";
 import cors from "cors";
+import { swaggerUi, swaggerSpec } from "./config/swagger.js";
 
 dotenv.config();
 
@@ -26,6 +27,8 @@ app.use((req,res,next) =>{
 app.use("/api/auth",authRoutes);
 app.use("/api/equipment",equipmentRoutes);
 app.use("/api/borrow", borrowRoutes);
+// Swagger route
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 connectDB().then(() => {
     app.listen(PORT, () =>{

@@ -11,7 +11,7 @@ const BorrowRequestsPage = () => {
     // Fetch all borrow requests
     const fetchRequests = async () => {
         try {
-            const res = await axios.get("http://localhost:5001/api/borrow/requests", {
+            const res = await axios.get("http://localhost:5001/api/borrow/", {
                 headers: { Authorization: `Bearer ${token}` },
             });
             setRequests(res.data.requests);
@@ -29,8 +29,8 @@ const BorrowRequestsPage = () => {
     const handleUpdateStatus = async (requestId, status) => {
         try {
             const res = await axios.put(
-                "http://localhost:5001/api/borrow/update-status",
-                { requestId, status },
+                "http://localhost:5001/api/borrow/${requestId}/status",
+                { status },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             toast.success(`Request ${status}`);
@@ -47,8 +47,7 @@ const BorrowRequestsPage = () => {
     const handleMarkReturned = async (requestId) => {
         try {
             const res = await axios.put(
-                "http://localhost:5001/api/borrow/mark-returned",
-                { requestId },
+                "http://localhost:5001/api/borrow/${requestId}/return",
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             toast.success("Item marked as returned");

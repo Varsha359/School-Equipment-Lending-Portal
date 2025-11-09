@@ -15,7 +15,7 @@ export const createBorrowRequest = async (req, res) => {
         // Check overlapping approved requests
         const overlapping = await BorrowRequest.find({
             equipmentId,
-            status: "approved",
+            status: "Approved",
             startDate: { $lte: new Date(endDate) },
             endDate: { $gte: new Date(startDate) },
         });
@@ -55,7 +55,7 @@ export const updateRequestStatus = async (req, res) => {
 
         request.status = status;
 
-        if (status === "approved") {
+        if (status === "Approved") {
             const equipment = await Equipment.findById(request.equipmentId);
             equipment.quantity -= request.quantity;
             equipment.availability = equipment.quantity > 0;
@@ -101,9 +101,15 @@ export const getRequests = async (req, res) => {
     try {
         const { status } = req.query;
         const filter = {};
+        const userRole = req.user.role;
 
         if (status && ["Pending", "Approved", "Rejected", "Returned"].includes(status)) {
             filter.status = status;
+        }
+
+        // If user is student, only show their own requests
+        if (userRole === "student") {
+            filter.userId = req.user._id;
         }
 
         // Populate user and equipment details
