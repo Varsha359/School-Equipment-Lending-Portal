@@ -23,7 +23,7 @@ const LoginPage = () => {
             // Save token in localStorage
             const token = response.data.token;
             localStorage.setItem("authToken", token);
-
+            localStorage.setItem("userRole", response.data.role);
             toast.success("Login successful! Redirecting...");
             setTimeout(() => navigate("/dashboard"), 1500);
         } catch (err) {

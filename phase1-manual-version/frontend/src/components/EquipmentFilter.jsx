@@ -4,6 +4,8 @@ import React from "react";
 const EquipmentFilter = ({
                              filterCategory,
                              setFilterCategory,
+                            filterCondition,
+                            setFilterCondition,
                              filterAvailability,
                              setFilterAvailability,
                          }) => {
@@ -15,11 +17,23 @@ const EquipmentFilter = ({
                 onChange={(e) => setFilterCategory(e.target.value)}
             >
                 <option value="All">All Categories</option>
-                <option value="sports">Sports</option>
-                <option value="lab">Lab</option>
-                <option value="music">Music</option>
-                <option value="camera">Camera</option>
-                <option value="project">Project</option>
+                <option value="Sports">Sports</option>
+                <option value="Lab">Lab</option>
+                <option value="Music">Music</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Project">Project</option>
+            </select>
+
+            <select
+                className="select select-bordered"
+                value={filterCondition}
+                onChange={(e) => setFilterCondition(e.target.value)}
+            >
+                <option value="All">All Conditions</option>
+                <option value="New">New</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+                <option value="Poor">Poor</option>
             </select>
 
             <select

@@ -8,13 +8,13 @@ const equipmentSchema = new mongoose.Schema({
     category:{
         type: String,
         required: true,
-        enum: ["sports","lab","music","camera","project","other"]
+        enum: ["Sports", "Lab", "Music", "Electronics","Project","Other"]
     },
     condition:{
         type: String,
         required: true,
-        enum: ["new","good","fair","poor"],
-        default: "good"
+        enum: ["New","Good","Fair","Poor"],
+        default: "Good"
     },
     quantity:{
         type: Number,
