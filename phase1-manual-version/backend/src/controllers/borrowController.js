@@ -44,13 +44,13 @@ export const createBorrowRequest = async (req, res) => {
 
 export const updateRequestStatus = async (req, res) => {
     try {
-        const { requestId, status } = req.body; // status: "approved" | "rejected"
+        const {status } = req.body; // status: "approved" | "rejected"
 
         if (!["Approved", "Rejected"].includes(status)) {
             return res.status(400).json({ message: "Invalid status" });
         }
 
-        const request = await BorrowRequest.findById(requestId);
+        const request = await BorrowRequest.findById(req.params.id);
         if (!request) return res.status(404).json({ message: "Request not found" });
 
         request.status = status;
@@ -75,9 +75,8 @@ export const updateRequestStatus = async (req, res) => {
 
 export const markAsReturned = async (req, res) => {
     try {
-        const { requestId } = req.body;
 
-        const request = await BorrowRequest.findById(requestId);
+        const request = await BorrowRequest.findById(req.params.id);
         if (!request || request.status !== "Approved") {
             return res.status(400).json({ message: "Request not approved or not found" });
         }

@@ -23,7 +23,7 @@ const EditEquipmentModal = ({ equipment, onClose, onUpdated }) => {
 
         try {
             setLoading(true);
-            const res = await axios.put(
+            const res = await axios.patch(
                 `http://localhost:5001/api/equipment/${equipment._id}`,
                 { name, category, condition, quantity },
                 { headers: { Authorization: `Bearer ${token}` } }

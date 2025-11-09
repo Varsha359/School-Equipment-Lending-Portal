@@ -63,7 +63,7 @@ router.post("/", authMiddleware, authorizeRoles("student"), createBorrowRequest)
 /**
  * @swagger
  * /borrow/{id}/status:
- *   put:
+ *   patch:
  *     summary: Update borrow request status (admin/staff only)
  *     tags: [Borrow]
  *     security:
@@ -96,12 +96,12 @@ router.post("/", authMiddleware, authorizeRoles("student"), createBorrowRequest)
  *       404:
  *         description: Request not found
  */
-router.put("/:id/status", authMiddleware, authorizeRoles("admin", "staff"), updateRequestStatus);
+router.patch("/:id/status", authMiddleware, authorizeRoles("admin", "staff"), updateRequestStatus);
 
 /**
  * @swagger
  * /borrow/{id}/return:
- *   put:
+ *   patch:
  *     summary: Mark borrow request as returned (admin/staff only)
  *     tags: [Borrow]
  *     security:
@@ -121,7 +121,7 @@ router.put("/:id/status", authMiddleware, authorizeRoles("admin", "staff"), upda
  *       404:
  *         description: Request not found
  */
-router.put("/:id/return", authMiddleware, authorizeRoles("admin", "staff"), markAsReturned);
+router.patch("/:id/return", authMiddleware, authorizeRoles("admin", "staff"), markAsReturned);
 
 /**
  * @swagger

@@ -23,7 +23,7 @@ const CreateBorrowRequest = ({ equipment, onRequestSubmitted }) => {
         try {
             setLoading(true);
             const res = await axios.post(
-                "/borrow/create",
+                "/borrow/",
                 {
                     equipmentId: equipment._id,
                     quantity: selectedQuantity,

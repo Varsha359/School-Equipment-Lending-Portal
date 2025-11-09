@@ -28,8 +28,8 @@ const BorrowRequestsPage = () => {
     // Approve / Reject request
     const handleUpdateStatus = async (requestId, status) => {
         try {
-            const res = await axios.put(
-                "http://localhost:5001/api/borrow/${requestId}/status",
+            const res = await axios.patch(
+                `http://localhost:5001/api/borrow/${requestId}/status`,
                 { status },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -46,8 +46,8 @@ const BorrowRequestsPage = () => {
     // Mark item as returned
     const handleMarkReturned = async (requestId) => {
         try {
-            const res = await axios.put(
-                "http://localhost:5001/api/borrow/${requestId}/return",
+            const res = await axios.patch(
+                `http://localhost:5001/api/borrow/${requestId}/return`,
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             toast.success("Item marked as returned");

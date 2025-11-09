@@ -109,7 +109,7 @@ router.post("/", authMiddleware, authorizeRoles("admin"), createEquipment);
 /**
  * @swagger
  * /equipment/{id}:
- *   put:
+ *    patch:
  *     summary: Update equipment details (admin only)
  *     tags: [Equipment]
  *     security:
@@ -144,7 +144,7 @@ router.post("/", authMiddleware, authorizeRoles("admin"), createEquipment);
  *       401:
  *         description: Unauthorized
  */
-router.put("/:id", authMiddleware, authorizeRoles("admin"), updateEquipment);
+router.patch("/:id", authMiddleware, authorizeRoles("admin"), updateEquipment);
 
 /**
  * @swagger
