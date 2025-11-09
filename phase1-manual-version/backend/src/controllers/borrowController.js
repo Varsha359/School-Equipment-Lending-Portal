@@ -46,7 +46,7 @@ export const updateRequestStatus = async (req, res) => {
     try {
         const { requestId, status } = req.body; // status: "approved" | "rejected"
 
-        if (!["approved", "rejected"].includes(status)) {
+        if (!["Approved", "Rejected"].includes(status)) {
             return res.status(400).json({ message: "Invalid status" });
         }
 
@@ -78,11 +78,11 @@ export const markAsReturned = async (req, res) => {
         const { requestId } = req.body;
 
         const request = await BorrowRequest.findById(requestId);
-        if (!request || request.status !== "approved") {
+        if (!request || request.status !== "Approved") {
             return res.status(400).json({ message: "Request not approved or not found" });
         }
 
-        request.status = "returned";
+        request.status = "Returned";
 
         const equipment = await Equipment.findById(request.equipmentId);
         equipment.quantity += request.quantity;
@@ -93,6 +93,28 @@ export const markAsReturned = async (req, res) => {
         res.status(200).json({ message: "Item marked as returned", request });
     } catch (error) {
         console.error("Error marking return:", error);
+        res.status(500).json({ message: "Internal Server Error" });
+    }
+};
+
+export const getRequests = async (req, res) => {
+    try {
+        const { status } = req.query;
+        const filter = {};
+
+        if (status && ["Pending", "Approved", "Rejected", "Returned"].includes(status)) {
+            filter.status = status;
+        }
+
+        // Populate user and equipment details
+        const requests = await BorrowRequest.find(filter)
+            .populate("userId", "name email role") // include user's name, email, role
+            .populate("equipmentId", "name category condition quantity availability") // include equipment details
+            .sort({ createdAt: -1 }); // newest first
+
+        res.status(200).json({ requests });
+    } catch (error) {
+        console.error("Error fetching borrow requests:", error);
         res.status(500).json({ message: "Internal Server Error" });
     }
 };

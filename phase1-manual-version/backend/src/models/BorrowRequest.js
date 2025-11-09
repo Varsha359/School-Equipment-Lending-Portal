@@ -27,8 +27,8 @@ const borrowRequestSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ["pending", "approved", "rejected", "returned"],
-            default: "pending",
+            enum: ["Pending", "Approved", "Rejected", "Returned"],
+            default: "Pending",
         },
         approvedBy: {
             type: mongoose.Schema.Types.ObjectId,
