@@ -3,49 +3,48 @@ import BorrowRequest from "../models/BorrowRequest.js";
 
 export const createBorrowRequest = async (req, res) => {
     try {
-        const { equipmentId, quantity, startDate, endDate } = req.body;
-
-        if (!equipmentId || !quantity || !startDate || !endDate) {
-            return res.status(400).json({ message: "Missing required fields" });
+        const { items } = req.body; // [{ equipmentId, quantity, startDate, endDate }]
+        if (!items || !Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({ message: "No items provided" });
         }
 
-        const equipment = await Equipment.findById(equipmentId);
-        if (!equipment) {
-            return res.status(404).json({ message: "Equipment not found" });
+        const validatedItems = [];
+
+        for (let item of items) {
+            const { equipmentId, quantity, startDate, endDate } = item;
+            if (!equipmentId || !quantity || !startDate || !endDate) {
+                return res.status(400).json({ message: "Missing fields in one of the items" });
+            }
+
+            const equipment = await Equipment.findById(equipmentId);
+            if (!equipment) return res.status(404).json({ message: `Equipment not found: ${equipmentId}` });
+
+            // Check overlapping approved requests
+            const overlapping = await BorrowRequest.find({
+                "items.equipmentId": equipmentId,
+                "items.status": "approved",
+                "items.startDate": { $lte: new Date(endDate) },
+                "items.endDate": { $gte: new Date(startDate) }
+            });
+
+            const totalBooked = overlapping.reduce((sum, req) => {
+                const overlappingItem = req.items.find(i => i.equipmentId.toString() === equipmentId);
+                return sum + (overlappingItem?.quantity || 0);
+            }, 0);
+
+            if (quantity + totalBooked > equipment.quantity) {
+                return res.status(400).json({ message: `Not enough units available for ${equipment.name}` });
+            }
+
+            validatedItems.push({ equipmentId, quantity, startDate, endDate });
         }
 
-        if (quantity > equipment.quantity) {
-            return res
-                .status(400)
-                .json({ message: `Only ${equipment.quantity} units available` });
-        }
-
-        // Check overlapping approved requests for the same period
-        const overlapping = await BorrowRequest.find({
-            equipmentId,
-            status: "approved",
-            $or: [
-                { startDate: { $lte: endDate }, endDate: { $gte: startDate } },
-            ],
-        });
-
-        let totalBooked = overlapping.reduce((sum, req) => sum + req.quantity, 0);
-
-        if (totalBooked + quantity > equipment.quantity) {
-            return res
-                .status(400)
-                .json({ message: `Not enough units available for the selected period` });
-        }
-
-        const borrow = await BorrowRequest.create({
+        const borrowRequest = await BorrowRequest.create({
             userId: req.user._id,
-            equipmentId,
-            quantity,
-            startDate,
-            endDate,
+            items: validatedItems,
         });
 
-        res.status(201).json({ message: "Borrow request submitted", borrow });
+        res.status(201).json({ message: "Borrow request submitted", borrowRequest });
     } catch (error) {
         console.error("Error creating borrow request:", error);
         res.status(500).json({ message: "Internal Server Error" });
@@ -54,26 +53,32 @@ export const createBorrowRequest = async (req, res) => {
 
 export const updateRequestStatus = async (req, res) => {
     try {
-        const { requestId, status } = req.body;
-
-        if (!["approved", "rejected"].includes(status)) {
-            return res.status(400).json({ message: "Invalid status" });
-        }
+        const { requestId, itemUpdates } = req.body;
+        // itemUpdates = [{ itemId, status: "approved" | "rejected" }]
 
         const request = await BorrowRequest.findById(requestId);
         if (!request) return res.status(404).json({ message: "Request not found" });
 
-        request.status = status;
-        await request.save();
+        for (let update of itemUpdates) {
+            const item = request.items.id(update.itemId);
+            if (!item) continue;
 
-        if (status === "approved") {
-            const equipment = await Equipment.findById(request.equipmentId);
-            equipment.quantity -= request.quantity;
-            equipment.availability = equipment.quantity > 0;
-            await equipment.save();
+            if (!["approved", "rejected"].includes(update.status)) continue;
+
+            item.status = update.status;
+
+            if (update.status === "approved") {
+                const equipment = await Equipment.findById(item.equipmentId);
+                equipment.quantity -= item.quantity;
+                equipment.availability = equipment.quantity > 0;
+                await equipment.save();
+            }
         }
 
-        res.status(200).json({ message: `Request ${status}`, request });
+        request.approvedBy = req.user._id;
+        await request.save();
+
+        res.status(200).json({ message: "Request updated", request });
     } catch (error) {
         console.error("Error updating request status:", error);
         res.status(500).json({ message: "Internal Server Error" });
@@ -82,19 +87,24 @@ export const updateRequestStatus = async (req, res) => {
 
 export const markAsReturned = async (req, res) => {
     try {
-        const { requestId } = req.body;
+        const { requestId, itemId } = req.body;
         const request = await BorrowRequest.findById(requestId);
         if (!request) return res.status(404).json({ message: "Request not found" });
 
-        request.status = "returned";
-        await request.save();
+        const item = request.items.id(itemId);
+        if (!item || item.status !== "approved") {
+            return res.status(400).json({ message: "Item not approved or not found" });
+        }
 
-        const equipment = await Equipment.findById(request.equipmentId);
-        equipment.quantity += request.quantity;
-        equipment.availability = equipment.quantity > 0;
+        item.status = "returned";
+
+        const equipment = await Equipment.findById(item.equipmentId);
+        equipment.quantity += item.quantity;
+        equipment.availability = true;
         await equipment.save();
 
-        res.status(200).json({ message: "Equipment returned successfully", request });
+        await request.save();
+        res.status(200).json({ message: "Item marked as returned", item });
     } catch (error) {
         console.error("Error marking return:", error);
         res.status(500).json({ message: "Internal Server Error" });

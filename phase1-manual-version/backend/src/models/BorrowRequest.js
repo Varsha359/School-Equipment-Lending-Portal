@@ -1,12 +1,7 @@
 import mongoose from "mongoose";
 
-const borrowRequestSchema = new mongoose.Schema(
+const borrowItemSchema = new mongoose.Schema(
     {
-        userId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-        },
         equipmentId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Equipment",
@@ -33,5 +28,21 @@ const borrowRequestSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+const borrowRequestSchema = new mongoose.Schema(
+    {
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        items: [borrowItemSchema],
+        approvedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User"
+        }
+    },
+    { timestamps: true }
+)
 
 export default mongoose.model("BorrowRequest", borrowRequestSchema);
